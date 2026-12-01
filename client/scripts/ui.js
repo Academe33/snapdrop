@@ -594,6 +594,81 @@ class WebShareTargetUI {
 }
 
 
+class RoomUI extends Dialog {
+
+    constructor() {
+        super('roomDialog');
+        this.$code = $('roomCode');
+        this.$joinForm = $('roomJoinForm');
+        this.$input = $('roomInput');
+        this.$hint = $('footerHint');
+        this.$noPeers = $$('x-no-peers h2');
+        $('roomButton').addEventListener('click', e => {
+            e.preventDefault();
+            this.show();
+        });
+        $('roomCreate').addEventListener('click', _ => Room.set(Room.generate()));
+        $('roomLeave').addEventListener('click', _ => {
+            Room.set('');
+            this.hide();
+        });
+        $('roomCopy').addEventListener('click', _ => this._share());
+        this.$joinForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const code = Room.normalize(this.$input.value);
+            if (!code) return Events.fire('notify-user', 'O código tem 6 letras ou números');
+            this.$input.value = '';
+            Room.set(code);
+            this.hide();
+        });
+        this.$input.addEventListener('input', _ => {
+            this.$input.value = this.$input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        });
+        this.$hint.addEventListener('click', e => {
+            if (!e.target.closest('[data-leave]')) return;
+            e.preventDefault();
+            Room.set('');
+        });
+        Events.on('room-changed', _ => this._render());
+        this._render();
+    }
+
+    show() {
+        this._render();
+        super.show();
+    }
+
+    _render() {
+        const code = Room.code;
+        this.$el.toggleAttribute('in-room', !!code);
+        this.$code.textContent = code;
+        if (code) {
+            this.$hint.innerHTML = 'Você está na sala <strong></strong> · <a href="#" data-leave>sair</a>';
+            this.$hint.querySelector('strong').textContent = code;
+            this.$noPeers.textContent = 'Digite o código ' + code + ' no outro dispositivo, ou abra o link da sala';
+        } else {
+            this.$hint.textContent = 'Você está visível para todos nesta rede';
+            this.$noPeers.textContent = 'Abra o Academe Drop em outros dispositivos para enviar arquivos';
+        }
+    }
+
+    async _share() {
+        const link = Room.link();
+        if (navigator.share && window.iOS) {
+            try {
+                await navigator.share({ title: 'Academe Drop', text: 'Entre na minha sala: ' + Room.code, url: link });
+                return;
+            } catch (e) {}
+        }
+        try {
+            await navigator.clipboard.writeText(link);
+            Events.fire('notify-user', 'Link da sala copiado');
+        } catch (e) {
+            Events.fire('notify-user', link);
+        }
+    }
+}
+
 class Snapdrop {
     constructor() {
         const server = new ServerConnection();
@@ -607,6 +682,7 @@ class Snapdrop {
             const notifications = new Notifications();
             const networkStatusUI = new NetworkStatusUI();
             const webShareTargetUI = new WebShareTargetUI();
+            const roomUI = new RoomUI();
         });
     }
 }

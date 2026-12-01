@@ -11,6 +11,34 @@ const DeviceName = {
     }
 };
 
+const Room = {
+    ALPHABET: 'ABCDEFGHJKMNPQRSTUVWXYZ23456789',
+    code: '',
+    init() {
+        this.code = this.normalize(new URLSearchParams(location.search).get('sala'));
+    },
+    normalize(code) {
+        code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        return /^[A-Z0-9]{6}$/.test(code) ? code : '';
+    },
+    generate() {
+        const values = crypto.getRandomValues(new Uint32Array(6));
+        return Array.from(values, v => this.ALPHABET[v % this.ALPHABET.length]).join('');
+    },
+    link(code = this.code) {
+        const url = new URL(location.href);
+        url.search = code ? '?sala=' + code : '';
+        url.hash = '';
+        return url.toString();
+    },
+    set(code) {
+        this.code = this.normalize(code);
+        history.replaceState(null, '', this.link());
+        Events.fire('room-changed', this.code);
+    }
+};
+Room.init();
+
 class ServerConnection {
 
     constructor() {
@@ -18,6 +46,7 @@ class ServerConnection {
         Events.on('beforeunload', e => this._disconnect());
         Events.on('pagehide', e => this._disconnect());
         Events.on('rename', e => this.send({ type: 'rename', name: e.detail }));
+        Events.on('room-changed', e => this._reconnect());
         document.addEventListener('visibilitychange', e => this._onVisibilityChange());
     }
 
@@ -73,9 +102,22 @@ class ServerConnection {
         const protocol = location.protocol.startsWith('https') ? 'wss' : 'ws';
         const webrtc = window.isRtcSupported ? '/webrtc' : '/fallback';
         let url = protocol + '://' + location.host + location.pathname + 'server' + webrtc;
+        const params = new URLSearchParams();
         const savedName = DeviceName.load();
-        if (savedName) url += '?name=' + encodeURIComponent(savedName);
-        return url;
+        if (savedName) params.set('name', savedName);
+        if (Room.code) params.set('sala', Room.code);
+        const query = params.toString();
+        return query ? url + '?' + query : url;
+    }
+
+    _reconnect() {
+        if (this._socket) {
+            this.send({ type: 'disconnect' });
+            this._socket.onclose = null;
+            this._socket.close();
+        }
+        clearTimeout(this._reconnectTimer);
+        this._connect();
     }
 
     _disconnect() {

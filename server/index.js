@@ -242,7 +242,7 @@ class SnapdropServer {
 
         // add peer to room
         this._rooms[peer.ip][peer.id] = peer;
-        console.log('join', peer.ip.includes(':') ? 'ipv6' : 'ipv4', 'room=' + roomLabel(peer.ip),
+        console.log('join', peer.ip.startsWith('sala:') ? 'sala' : peer.ip.includes(':') ? 'ipv6' : 'ipv4', 'room=' + roomLabel(peer.ip),
             'size=' + Object.keys(this._rooms[peer.ip]).length, peer.name.deviceName);
     }
 
@@ -307,6 +307,7 @@ class Peer {
 
         // set remote ip
         this._setIP(request);
+        this._setRoomCode(request);
 
         // set peer id
         this._setPeerId(request)
@@ -337,6 +338,15 @@ class Peer {
             this.ip = '127.0.0.1';
         }
         this.ip = roomKey(this.ip);
+    }
+
+    _setRoomCode(request) {
+        // Devices that cannot discover each other by network (4G, VPN, multiple internet links)
+        // can join the same room by typing the same code.
+        try {
+            const code = (new URL(request.url, 'http://localhost').searchParams.get('sala') || '').toUpperCase();
+            if (/^[A-Z0-9]{6}$/.test(code)) this.ip = 'sala:' + code;
+        } catch (e) {}
     }
 
     _setPeerId(request) {

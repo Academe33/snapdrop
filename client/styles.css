@@ -850,3 +850,87 @@ x-dialog x-paper {
     }
 }
 
+
+
+/* Room (connect by code) */
+
+#roomDialog:not([in-room]) .room-in,
+#roomDialog[in-room] .room-out {
+    display: none;
+}
+
+#roomDialog .room-text {
+    margin: 0 0 16px;
+    opacity: 0.8;
+}
+
+.button.button-primary {
+    background: var(--primary-color);
+    color: #fff;
+    border-radius: 999px;
+}
+
+#roomCreate {
+    width: 100%;
+}
+
+.room-divider {
+    text-align: center;
+    margin: 20px 0 12px;
+    font-size: 12px;
+    opacity: 0.6;
+}
+
+.room-join {
+    display: flex;
+    gap: 8px;
+}
+
+.room-join input {
+    flex-grow: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-align: center;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border: 2px solid var(--primary-color);
+    border-radius: 999px;
+    outline: none;
+    color: var(--text-color);
+    background: #fff;
+}
+
+.room-join .button {
+    min-width: 90px;
+}
+
+.room-code {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-align: center;
+    color: var(--primary-color);
+    background: var(--primary-soft);
+    border-radius: 16px;
+    padding: 16px 8px;
+    margin-bottom: 16px;
+    user-select: all;
+}
+
+.room-actions {
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+#footerHint a {
+    text-decoration: underline;
+}
+
+#roomDialog .row-reverse>.button:first-child {
+    background: inherit;
+    color: var(--primary-color);
+}
