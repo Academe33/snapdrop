@@ -1,4 +1,4 @@
-var CACHE_NAME = 'academe-drop-v3';
+var CACHE_NAME = 'academe-drop-v4';
 var urlsToCache = [
   'index.html',
   './',

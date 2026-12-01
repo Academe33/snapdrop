@@ -94,7 +94,15 @@ function createStaticServer() {
 }
 
 const parser = require('ua-parser-js');
-const { uniqueNamesGenerator, animals, colors } = require('unique-names-generator');
+
+// Nomes aleatórios em português (cores invariáveis em gênero)
+const ANIMALS = ['Tucano', 'Arara', 'Onça', 'Capivara', 'Tamanduá', 'Jabuti', 'Boto', 'Mico', 'Quati', 'Tatu',
+    'Lobo-guará', 'Sabiá', 'Beija-flor', 'Ariranha', 'Seriema', 'Gavião', 'Coruja', 'Raposa', 'Golfinho', 'Pinguim',
+    'Panda', 'Coala', 'Lontra', 'Tigre', 'Leão', 'Girafa', 'Zebra', 'Canguru', 'Esquilo', 'Falcão',
+    'Flamingo', 'Papagaio', 'Pavão', 'Polvo', 'Baleia', 'Tartaruga', 'Camaleão', 'Lhama', 'Alce', 'Cervo'];
+const COLORS = ['Azul', 'Verde', 'Lilás', 'Rosa', 'Vinho', 'Turquesa', 'Laranja', 'Violeta', 'Coral', 'Cinza',
+    'Prata', 'Bronze', 'Jade', 'Marfim', 'Grafite', 'Cobre', 'Índigo', 'Magenta', 'Escarlate', 'Âmbar',
+    'Mostarda', 'Oliva', 'Salmão', 'Pérola', 'Celeste', 'Carmim', 'Lavanda', 'Esmeralda', 'Safira', 'Rubi'];
 
 class SnapdropServer {
 
@@ -117,6 +125,7 @@ class SnapdropServer {
     _onConnection(peer) {
         this._joinRoom(peer);
         peer.socket.on('message', message => this._onMessage(peer, message));
+        peer.socket.on('close', () => this._leaveRoom(peer));
         peer.socket.on('error', console.error);
         this._keepAlive(peer);
 
@@ -151,6 +160,9 @@ class SnapdropServer {
             case 'pong':
                 sender.lastBeat = Date.now();
                 break;
+            case 'rename':
+                this._rename(sender, message.name);
+                return;
         }
 
         // relay message to recipient
@@ -165,10 +177,32 @@ class SnapdropServer {
         }
     }
 
+    _rename(peer, name) {
+        name = Peer.sanitizeName(name);
+        if (!name || !this._rooms[peer.ip] || this._rooms[peer.ip][peer.id] !== peer) return;
+        peer.name.displayName = name;
+        this._send(peer, {
+            type: 'display-name',
+            message: { displayName: peer.name.displayName, deviceName: peer.name.deviceName }
+        });
+        for (const otherPeerId in this._rooms[peer.ip]) {
+            if (otherPeerId === peer.id) continue;
+            this._send(this._rooms[peer.ip][otherPeerId], { type: 'peer-updated', peer: peer.getInfo() });
+        }
+    }
+
     _joinRoom(peer) {
         // if room doesn't exist, create it
         if (!this._rooms[peer.ip]) {
             this._rooms[peer.ip] = {};
+        }
+
+        // same device reconnecting (e.g. a second tab or a reconnect): drop the stale connection
+        const stale = this._rooms[peer.ip][peer.id];
+        if (stale && stale !== peer) {
+            this._cancelKeepAlive(stale);
+            delete this._rooms[peer.ip][peer.id];
+            try { stale.socket.terminate(); } catch (e) {}
         }
 
         // notify all other peers
@@ -196,7 +230,7 @@ class SnapdropServer {
     }
 
     _leaveRoom(peer) {
-        if (!this._rooms[peer.ip] || !this._rooms[peer.ip][peer.id]) return;
+        if (!this._rooms[peer.ip] || this._rooms[peer.ip][peer.id] !== peer) return;
         this._cancelKeepAlive(this._rooms[peer.ip][peer.id]);
 
         // delete the peer
@@ -302,29 +336,20 @@ class Peer {
     _setName(req) {
         let ua = parser(req.headers['user-agent']);
 
+        const os = ua.os && ua.os.name ? ua.os.name.replace('Mac OS', 'Mac') : '';
+        const isHandheld = ua.device.type === 'mobile' || ua.device.type === 'tablet';
+        const detail = (isHandheld && ua.device.model) || ua.browser.name || ua.device.model || '';
+        const deviceName = [os, detail].filter(Boolean).join(' ') || 'Dispositivo';
 
-        let deviceName = '';
-        
-        if (ua.os && ua.os.name) {
-            deviceName = ua.os.name.replace('Mac OS', 'Mac') + ' ';
+        let displayName = '';
+        try {
+            const requested = new URL(req.url, 'http://localhost').searchParams.get('name');
+            displayName = Peer.sanitizeName(requested);
+        } catch (e) {}
+        if (!displayName) {
+            const seed = Math.abs(this.id.hashCode());
+            displayName = ANIMALS[seed % ANIMALS.length] + ' ' + COLORS[Math.floor(seed / ANIMALS.length) % COLORS.length];
         }
-        
-        if (ua.device.model) {
-            deviceName += ua.device.model;
-        } else {
-            deviceName += ua.browser.name;
-        }
-
-        if(!deviceName)
-            deviceName = 'Unknown Device';
-
-        const displayName = uniqueNamesGenerator({
-            length: 2,
-            separator: ' ',
-            dictionaries: [colors, animals],
-            style: 'capital',
-            seed: this.id.hashCode()
-        })
 
         this.name = {
             model: ua.device.model,
@@ -334,6 +359,11 @@ class Peer {
             deviceName,
             displayName
         };
+    }
+
+    static sanitizeName(name) {
+        if (typeof name !== 'string') return '';
+        return name.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 32);
     }
 
     getInfo() {

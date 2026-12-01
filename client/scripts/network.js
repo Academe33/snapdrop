@@ -1,12 +1,23 @@
 window.URL = window.URL || window.webkitURL;
 window.isRtcSupported = !!(window.RTCPeerConnection || window.mozRTCPeerConnection || window.webkitRTCPeerConnection);
 
+const DeviceName = {
+    KEY: 'academe-drop-name',
+    load() {
+        try { return localStorage.getItem(this.KEY) || ''; } catch (e) { return ''; }
+    },
+    save(name) {
+        try { localStorage.setItem(this.KEY, name); } catch (e) {}
+    }
+};
+
 class ServerConnection {
 
     constructor() {
         this._connect();
         Events.on('beforeunload', e => this._disconnect());
         Events.on('pagehide', e => this._disconnect());
+        Events.on('rename', e => this.send({ type: 'rename', name: e.detail }));
         document.addEventListener('visibilitychange', e => this._onVisibilityChange());
     }
 
@@ -31,6 +42,9 @@ class ServerConnection {
                 break;
             case 'peer-joined':
                 Events.fire('peer-joined', msg.peer);
+                break;
+            case 'peer-updated':
+                Events.fire('peer-updated', msg.peer);
                 break;
             case 'peer-left':
                 Events.fire('peer-left', msg.peerId);
@@ -58,7 +72,9 @@ class ServerConnection {
         // hack to detect if deployment or development environment
         const protocol = location.protocol.startsWith('https') ? 'wss' : 'ws';
         const webrtc = window.isRtcSupported ? '/webrtc' : '/fallback';
-        const url = protocol + '://' + location.host + location.pathname + 'server' + webrtc;
+        let url = protocol + '://' + location.host + location.pathname + 'server' + webrtc;
+        const savedName = DeviceName.load();
+        if (savedName) url += '?name=' + encodeURIComponent(savedName);
         return url;
     }
 

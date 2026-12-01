@@ -5,13 +5,74 @@ window.isDownloadSupported = (typeof document.createElement('a').download !== 'u
 window.isProductionEnvironment = !window.location.host.startsWith('localhost');
 window.iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 
-// set display name
-Events.on('display-name', e => {
-    const me = e.detail.message;
-    const $displayName = $('displayName')
-    $displayName.textContent = 'Você aparece como ' + me.displayName;
-    $displayName.title = me.deviceName;
-});
+// Display name: shown in the footer, click to rename (saved in this browser)
+class DeviceNameUI {
+
+    constructor() {
+        this.$label = $('displayName');
+        this.$form = $('renameForm');
+        this.$input = $('renameInput');
+        this.name = '';
+        Events.on('display-name', e => this._onDisplayName(e.detail.message));
+        this.$label.addEventListener('click', _ => this._edit());
+        this.$label.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this._edit();
+            }
+        });
+        this.$form.addEventListener('submit', e => {
+            e.preventDefault();
+            this._commit();
+        });
+        this.$input.addEventListener('blur', _ => this._commit());
+        this.$input.addEventListener('keydown', e => {
+            if (e.key === 'Escape') this._close();
+        });
+    }
+
+    _onDisplayName(me) {
+        this.name = me.displayName;
+        this._render();
+    }
+
+    _render() {
+        this.$label.textContent = '';
+        this.$label.append('Você aparece como ');
+        const $name = document.createElement('strong');
+        $name.textContent = this.name;
+        this.$label.append($name);
+        this.$label.insertAdjacentHTML('beforeend', '<svg class="icon edit-icon"><use xlink:href="#edit" /></svg>');
+    }
+
+    _edit() {
+        if (!this.name) return;
+        this.$input.value = this.name;
+        this.$label.hidden = true;
+        this.$form.hidden = false;
+        this.$input.focus();
+        this.$input.select();
+    }
+
+    _close() {
+        this.$form.hidden = true;
+        this.$label.hidden = false;
+    }
+
+    _commit() {
+        if (this.$form.hidden) return;
+        const name = this.$input.value.replace(/\s+/g, ' ').trim().slice(0, 32);
+        this._close();
+        if (!name || name === this.name) return;
+        this.name = name;
+        DeviceName.save(name);
+        this._render();
+        Events.fire('rename', name);
+        Events.fire('notify-user', 'Agora você aparece como ' + name);
+    }
+}
+
+const deviceNameUI = new DeviceNameUI();
 
 class PeersUI {
 
@@ -19,6 +80,7 @@ class PeersUI {
         Events.on('peer-joined', e => this._onPeerJoined(e.detail));
         Events.on('peer-left', e => this._onPeerLeft(e.detail));
         Events.on('peers', e => this._onPeers(e.detail));
+        Events.on('peer-updated', e => this._onPeerUpdated(e.detail));
         Events.on('file-progress', e => this._onFileProgress(e.detail));
         Events.on('paste', e => this._onPaste(e));
     }
@@ -27,7 +89,13 @@ class PeersUI {
         if ($(peer.id)) return; // peer already exists
         const peerUI = new PeerUI(peer);
         $$('x-peers').appendChild(peerUI.$el);
-        setTimeout(e => window.animateBackground(false), 1750); // Stop animation
+    }
+
+    _onPeerUpdated(peer) {
+        const $peer = $(peer.id);
+        if (!$peer) return;
+        $peer.ui._peer = peer;
+        $peer.querySelector('.name').textContent = peer.name.displayName;
     }
 
     _onPeers(peers) {
@@ -567,68 +635,71 @@ window.addEventListener('beforeinstallprompt', e => {
     }
 });
 
-// Background Animation
+// Background Animation: soft purple waves, continuous and lightweight
 Events.on('load', () => {
-    let c = document.createElement('canvas');
+    const c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    Object.assign(c.style, { position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: -1, pointerEvents: 'none' });
     document.body.appendChild(c);
-    let style = c.style;
-    style.width = '100%';
-    style.position = 'absolute';
-    style.zIndex = -1;
-    style.top = 0;
-    style.left = 0;
-    let ctx = c.getContext('2d');
-    let x0, y0, w, h, dw;
+    const ctx = c.getContext('2d');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const SPEED = 24; // px per second
+    let x0, y0, w, h, dw, offset = 0, last = 0, frame = 0;
 
     function init() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         w = window.innerWidth;
         h = window.innerHeight;
-        c.width = w;
-        c.height = h;
-        let offset = h > 380 ? 100 : 65;
-        offset = h > 800 ? 116 : offset;
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        let bottom = h > 380 ? 100 : 65;
+        bottom = h > 800 ? 116 : bottom;
         x0 = w / 2;
-        y0 = h - offset;
+        y0 = h - bottom;
         dw = Math.max(w, h, 1000) / 13;
-        drawCircles();
-    }
-    window.onresize = init;
-
-    function drawCircle(radius) {
-        ctx.beginPath();
-        let alpha = 0.22 * (1 - radius / Math.max(w, h));
-        ctx.strokeStyle = 'rgba(137, 44, 221,' + alpha + ')';
-        ctx.arc(x0, y0, radius, 0, 2 * Math.PI);
-        ctx.stroke();
-        ctx.lineWidth = 2;
+        draw();
     }
 
-    let step = 0;
-
-    function drawCircles() {
+    function draw() {
         ctx.clearRect(0, 0, w, h);
-        for (let i = 0; i < 8; i++) {
-            drawCircle(dw * i + step % dw);
-        }
-        step += 1;
-    }
-
-    let loading = true;
-
-    function animate() {
-        if (loading || step % dw < dw - 5) {
-            requestAnimationFrame(function() {
-                drawCircles();
-                animate();
-            });
+        ctx.lineWidth = 2;
+        const max = Math.max(w, h);
+        for (let i = 0; i < 9; i++) {
+            const radius = dw * i + offset;
+            const alpha = 0.22 * Math.max(0, 1 - radius / max);
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(137, 44, 221,' + alpha + ')';
+            ctx.arc(x0, y0, radius, 0, 2 * Math.PI);
+            ctx.stroke();
         }
     }
-    window.animateBackground = function(l) {
-        loading = l;
-        animate();
-    };
+
+    function tick(now) {
+        const dt = last ? Math.min(now - last, 100) : 0;
+        last = now;
+        offset = (offset + SPEED * dt / 1000) % dw;
+        draw();
+        frame = requestAnimationFrame(tick);
+    }
+
+    function start() {
+        if (frame || reduceMotion.matches || document.hidden) return;
+        last = 0;
+        frame = requestAnimationFrame(tick);
+    }
+
+    function stop() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+    }
+
+    window.addEventListener('resize', init);
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', () => reduceMotion.matches ? stop() : start());
+    window.animateBackground = () => {}; // kept for compatibility
     init();
-    animate();
+    start();
 });
 
 Notifications.PERMISSION_ERROR = `
