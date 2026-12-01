@@ -1,90 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
 <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <!-- Web App Config -->
-    <title>Snapdrop</title>
+    <title>Academe Drop</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#3367d6">
-    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#892cdd">
+    <meta name="color-scheme" content="light">
     <meta name="apple-mobile-web-app-capable" content="no">
-    <meta name="apple-mobile-web-app-title" content="Snapdrop">
+    <meta name="apple-mobile-web-app-title" content="Academe Drop">
     <!-- Descriptions -->
-    <meta name="description" content="Instantly share images, videos, PDFs, and links with people nearby. Peer2Peer and Open Source. No Setup, No Signup.">
-    <meta name="keywords" content="File, Transfer, Share, Peer2Peer">
-    <meta name="author" content="RobinLinus">
-    <meta property="og:title" content="Snapdrop">
-    <meta property="og:type" content="article">
-    <meta property="og:url" content="https://snapdrop.net/">
-    <meta property="og:author" content="https://facebook.com/RobinLinus">
-    <meta name="twitter:author" content="@RobinLinus">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:description" content="Instantly share images, videos, PDFs, and links with people nearby. Peer2Peer and Open Source. No Setup, No Signup.">
-    <meta name="og:description" content="Instantly share images, videos, PDFs, and links with people nearby. Peer2Peer and Open Source. No Setup, No Signup.">
+    <meta name="description" content="Compartilhe arquivos, imagens, vídeos e links entre dispositivos da mesma rede. Sem cadastro, direto pelo navegador.">
+    <meta name="keywords" content="Academe, arquivos, transferência, compartilhamento">
+    <meta name="author" content="Academe">
+    <meta property="og:title" content="Academe Drop">
+    <meta property="og:type" content="website">
+    <meta property="og:description" content="Compartilhe arquivos entre dispositivos da mesma rede, direto pelo navegador.">
+    <meta property="og:image" content="images/android-chrome-512x512.png">
     <!-- Icons -->
     <link rel="icon" sizes="96x96" href="images/favicon-96x96.png">
     <link rel="shortcut icon" href="images/favicon-96x96.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <meta name="msapplication-TileImage" content="images/mstile-150x150.png">
     <link rel="fluid-icon" type="image/png" href="images/android-chrome-192x192.png">
-    <meta name="twitter:image" content="https://snapdrop.net/images/twitter-stream.jpg">
-    <meta property="og:image" content="https://snapdrop.net/images/twitter-stream.jpg">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Resources -->
     <link rel="stylesheet" type="text/css" href="styles.css">
     <link rel="manifest" href="manifest.json">
 </head>
 
 <body translate="no">
-    <header class="row-reverse">
-        <a href="#about" class="icon-button" title="About Snapdrop">
+    <header class="row-reverse app-header">
+        <a href="#about" class="icon-button" title="Sobre o Academe Drop">
             <svg class="icon">
                 <use xlink:href="#info-outline" />
             </svg>
         </a>
-        <a href="#" id="notification" class="icon-button" title="Enable Notifications" hidden>
+        <a href="#" id="notification" class="icon-button" title="Ativar notificações" hidden>
             <svg class="icon">
                 <use xlink:href="#notifications" />
             </svg>
         </a>
-        <a href="#" id="install" class="icon-button" title="Install Snapdrop" hidden>
+        <a href="#" id="install" class="icon-button" title="Instalar o Academe Drop" hidden>
             <svg class="icon">
                 <use xlink:href="#homescreen" />
             </svg>
+        </a>
+        <a href="./" class="brand grow" title="Academe Drop">
+            <img src="images/academe-logo.png" alt="Academe" class="brand-logo">
+            <span class="brand-tag">Drop</span>
         </a>
     </header>
     <!-- Peers -->
     <x-peers class="center"></x-peers>
     <x-no-peers>
-        <h2>Open Snapdrop on other devices to send files</h2>
+        <h2>Abra o Academe Drop em outros dispositivos para enviar arquivos</h2>
     </x-no-peers>
-    <x-instructions desktop="Click to send files or right click to send a message" mobile="Tap to send files or long tap to send a message"></x-instructions>
+    <x-instructions desktop="Clique para enviar arquivos ou clique com o botão direito para enviar uma mensagem" mobile="Toque para enviar arquivos ou mantenha pressionado para enviar uma mensagem"></x-instructions>
     <!-- Footer -->
     <footer class="column">
-        <svg class="icon logo">
-            <use xlink:href="#wifi-tethering" />
-        </svg>
-        <div id="displayName" placeholder="The easiest way to transfer data across devices"></div>
-        <div class="font-body2">You can be discovered by everyone on this network</div>
+        <img src="images/academe-a.png" alt="" class="logo">
+        <div id="displayName" placeholder="O jeito mais fácil de transferir arquivos entre dispositivos"></div>
+        <div class="font-body2">Você está visível para todos nesta rede</div>
     </footer>
     <!-- Receive Dialog -->
     <x-dialog id="receiveDialog">
         <x-background class="full center">
             <x-paper shadow="2">
-                <h3>File Received</h3>
-                <div class="font-subheading" id="fileName">Filename</div>
+                <h3>Arquivo recebido</h3>
+                <div class="font-subheading" id="fileName">Nome do arquivo</div>
                 <div class="font-body2" id="fileSize"></div>
                 <div class='preview' style="visibility: hidden;">
                     <img id='img-preview' src="">
                 </div>
                 <div class="row">
-                    <label for="autoDownload" class="grow">Ask to save each file before downloading</label>
+                    <label for="autoDownload" class="grow">Perguntar antes de salvar cada arquivo</label>
                     <input type="checkbox" id="autoDownload" checked="">
                 </div>
                 <div class="row-reverse">
-                    <a class="button" close id="download" title="Download File" autofocus>Save</a>
-                    <button class="button" close>Ignore</button>
+                    <a class="button" close id="download" title="Baixar arquivo" autofocus>Salvar</a>
+                    <button class="button" close>Ignorar</button>
                 </div>
             </x-paper>
         </x-background>
@@ -94,11 +94,11 @@
         <form action="#">
             <x-background class="full center">
                 <x-paper shadow="2">
-                    <h3>Send a Message</h3>
-                    <div id="textInput" class="textarea" role="textbox" placeholder="Send a message" autocomplete="off" autofocus contenteditable></div>
+                    <h3>Enviar mensagem</h3>
+                    <div id="textInput" class="textarea" role="textbox" placeholder="Digite sua mensagem" autocomplete="off" autofocus contenteditable></div>
                     <div class="row-reverse">
-                        <button class="button" type="submit" close>Send</button>
-                        <a class="button" close>Cancel</a>
+                        <button class="button" type="submit" close>Enviar</button>
+                        <a class="button" close>Cancelar</a>
                     </div>
                 </x-paper>
             </x-background>
@@ -108,18 +108,18 @@
     <x-dialog id="receiveTextDialog">
         <x-background class="full center">
             <x-paper shadow="2">
-                <h3>Message Received</h3>
+                <h3>Mensagem recebida</h3>
                 <div class="font-subheading" id="text"></div>
                 <div class="row-reverse">
-                    <button class="button" id="copy" close autofocus>Copy</button>
-                    <button class="button" close>Close</button>
+                    <button class="button" id="copy" close autofocus>Copiar</button>
+                    <button class="button" close>Fechar</button>
                 </div>
             </x-paper>
         </x-background>
     </x-dialog>
     <!-- Toast -->
     <div class="toast-container full center">
-        <x-toast class="row" shadow="1" id="toast">File Transfer Completed</x-toast>
+        <x-toast class="row" shadow="1" id="toast">Transferência concluída</x-toast>
     </div>
     <!-- About Page -->
     <x-about id="about" class="full center column">
@@ -131,33 +131,12 @@
                     </svg>
                 </a>
             </header>
-            <svg class="icon logo">
-                <use xlink:href="#wifi-tethering" />
-            </svg>
-            <h1>Snapdrop</h1>
-            <div class="font-subheading">The easiest way to transfer files across devices</div>
-            <div class="row">
-                <a class="icon-button" target="_blank" href="https://github.com/RobinLinus/snapdrop" title="Snapdrop on Github" rel="noreferrer">
-                    <svg class="icon">
-                        <use xlink:href="#github" />
-                    </svg>
-                </a>
-                <a class="icon-button" target="_blank" href="https://www.paypal.com/donate?hosted_button_id=FTP9DXUR7LA7Q" title="Help cover the server costs!" rel="noreferrer">
-                    <svg class="icon">
-                        <use xlink:href="#monetarization" />
-                    </svg>
-                </a>
-                <a class="icon-button" target="_blank" href="https://twitter.com/intent/tweet?text=https://snapdrop.net%20by%20@robin_linus%20&" title="Tweet about Snapdrop" rel="noreferrer">
-                    <svg class="icon">
-                        <use xlink:href="#twitter" />
-                    </svg>
-                </a>
-                <a class="icon-button" target="_blank" href="https://github.com/RobinLinus/snapdrop/blob/master/docs/faq.md" title="Frequently asked questions" rel="noreferrer">
-                    <svg class="icon">
-                        <use xlink:href="#help-outline" />
-                    </svg>
-                </a>
-            </div>
+            <img src="images/academe-a-branco.png" alt="" class="logo">
+            <h1>Academe Drop</h1>
+            <div class="font-subheading">O jeito mais fácil de transferir arquivos entre dispositivos</div>
+            <p class="about-text">Abra esta página em dois ou mais dispositivos conectados à mesma rede.
+                Eles aparecem automaticamente na tela e a transferência acontece direto entre eles, sem passar por servidores.</p>
+            <img src="images/academe-logo-branco-puro.png" alt="Academe" class="about-brand">
         </section>
         <x-background></x-background>
     </x-about>
@@ -215,12 +194,12 @@
     <!-- no script -->
     <noscript>
         <x-noscript class="full center column">
-            <h1>Enable JavaScript</h1>
-            <h3>Snapdrop works only with JavaScript</h3>
+            <h1>Ative o JavaScript</h1>
+            <h3>O Academe Drop precisa de JavaScript para funcionar</h3>
         </x-noscript>
         <style>
         x-noscript {
-            background: #599cfc;
+            background: #892cdd;
             color: white;
             z-index: 2;
         }

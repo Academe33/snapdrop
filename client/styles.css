@@ -2,11 +2,13 @@
 
 :root {
     --icon-size: 24px;
-    --primary-color: #4285f4;
+    --primary-color: #892cdd;
+    --primary-dark: #6a1fb0;
+    --primary-soft: #f3e9fc;
     --peer-width: 120px;
-    --text-color: #333;
-    --bg-color: #fafafa;
-    --bg-color-secondary: #f1f3f4;
+    --text-color: #1d1d1f;
+    --bg-color: #ffffff;
+    --bg-color-secondary: #f3e9fc;
 }
 
 /* Layout */
@@ -83,7 +85,7 @@ header {
 /* Typography */
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    font-family: "Poppins", -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -177,6 +179,34 @@ body>header a {
     margin-left: 8px;
 }
 
+body>header {
+    color: var(--primary-color);
+    z-index: 3;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    margin-left: 0 !important;
+    gap: 8px;
+}
+
+.brand-logo {
+    height: 26px;
+    width: auto;
+}
+
+.brand-tag {
+    font-weight: 600;
+    font-size: 13px;
+    color: #fff;
+    background: var(--primary-color);
+    border-radius: 999px;
+    padding: 2px 10px;
+    line-height: 20px;
+    letter-spacing: 0.02em;
+}
+
 /* Peers List */
 
 x-peers {
@@ -200,6 +230,10 @@ x-no-peers {
 x-no-peers h2,
 x-no-peers a {
     color: var(--primary-color);
+    font-weight: 600;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 x-peers:not(:empty)+x-no-peers {
@@ -225,6 +259,7 @@ x-peer label {
 }
 
 x-peer .name {
+    font-weight: 600;
     width: var(--peer-width);
     white-space: nowrap;
     overflow: hidden;
@@ -242,10 +277,11 @@ x-peer x-icon {
     width: var(--icon-size);
     padding: 12px;
     border-radius: 50%;
-    background: var(--primary-color);
+    background: linear-gradient(135deg, #a052ea, var(--primary-color) 55%, var(--primary-dark));
     color: white;
     display: flex;
     margin-bottom: 8px;
+    box-shadow: 0 6px 16px rgba(137, 44, 221, 0.35);
     transition: transform 150ms;
     will-change: transform;
 }
@@ -268,7 +304,7 @@ x-peer[transfer] x-icon {
 }
 
 x-peer[transfer] .status:before {
-    content: 'Transferring...';
+    content: 'Transferindo...';
 }
 
 x-peer:not([transfer]) .status,
@@ -309,9 +345,16 @@ footer {
 }
 
 footer .logo {
-    --icon-size: 80px;
+    --icon-size: 72px;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    object-fit: contain;
     margin-bottom: 8px;
-    color: var(--primary-color);
+}
+
+footer #displayName {
+    font-weight: 600;
+    font-size: 15px;
 }
 
 footer .font-body2 {
@@ -328,7 +371,7 @@ footer .font-body2 {
 /* Dialog */
 
 x-dialog x-background {
-    background: rgba(0, 0, 0, 0.61);
+    background: rgba(33, 10, 56, 0.6);
     z-index: 10;
     transition: opacity 300ms;
     will-change: opacity;
@@ -338,10 +381,11 @@ x-dialog x-background {
 x-dialog x-paper {
     z-index: 3;
     background: white;
-    border-radius: 8px;
+    border-radius: 16px;
     padding: 16px 24px;
     width: 100%;
     max-width: 400px;
+    border-top: 4px solid var(--primary-color);
     box-sizing: border-box;
     transition: transform 300ms;
     will-change: transform;
@@ -411,9 +455,9 @@ x-dialog a {
     min-width: 100px;
     font-size: 14px;
     line-height: 24px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-family: inherit;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
@@ -452,7 +496,13 @@ x-dialog a {
 }
 
 .button:before {
-    border-radius: 8px;
+    border-radius: 999px;
+}
+
+x-dialog .row-reverse>.button:first-child {
+    background: var(--primary-color);
+    color: #fff;
+    border-radius: 999px;
 }
 
 .button:focus:before,
@@ -491,7 +541,7 @@ button::-moz-focus-inner {
     margin: 8px 0;
     font-size: 14px;
     font-family: inherit;
-    background: #f1f3f4;
+    background: var(--bg-color-secondary);
     display: block;
     overflow: auto;
     resize: none;
@@ -527,6 +577,27 @@ button::-moz-focus-inner {
 
 #about .logo {
     --icon-size: 96px;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    object-fit: contain;
+    margin-bottom: 8px;
+}
+
+#about h1 {
+    font-weight: 700;
+}
+
+#about .about-text {
+    max-width: 420px;
+    margin: 24px 16px 0;
+    line-height: 22px;
+    opacity: 0.9;
+}
+
+#about .about-brand {
+    height: 28px;
+    margin-top: 40px;
+    opacity: 0.95;
 }
 
 #about x-background {
@@ -607,7 +678,7 @@ x-toast {
     bottom: 24px;
     width: 100%;
     max-width: 344px;
-    background-color: #323232;
+    background-color: var(--primary-dark);
     color: rgba(255, 255, 255, 0.95);
     align-items: center;
     box-sizing: border-box;
@@ -669,6 +740,10 @@ screen and (min-width: 1100px) {
     footer .logo {
         --icon-size: 40px;
     }
+
+    .brand-logo {
+        height: 20px;
+    }
 }
 
 /* 
@@ -692,9 +767,9 @@ screen and (min-width: 1100px) {
 
 /* Default colors */
 body {
-    --text-color: #333;
-    --bg-color: #fafafa;
-    --bg-color-secondary: #f1f3f4;
+    --text-color: #1d1d1f;
+    --bg-color: #ffffff;
+    --bg-color-secondary: #f3e9fc;
 }
 
 /* Colored Elements */

@@ -1,0 +1,19 @@
+{
+  "name": "academe-drop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Academe Drop: compartilhamento de arquivos entre dispositivos da mesma rede (baseado no Snapdrop).",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "GPL-3.0",
+  "dependencies": {
+    "ua-parser-js": "^0.7.24",
+    "unique-names-generator": "^4.3.0",
+    "ws": "^7.4.6"
+  }
+}

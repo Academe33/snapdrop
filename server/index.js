@@ -11,6 +11,66 @@ process.on('SIGTERM', () => {
   process.exit(0)
 })
 
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const CLIENT_DIR = path.resolve(__dirname, '..', 'client');
+const MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon',
+    '.mp3': 'audio/mpeg',
+    '.ogg': 'audio/ogg'
+};
+
+function createStaticServer() {
+    return http.createServer((req, res) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+            res.writeHead(405);
+            return res.end();
+        }
+        if (req.url === '/health') {
+            res.writeHead(200, { 'Content-Type': 'text/plain' });
+            return res.end('ok');
+        }
+        let pathname;
+        try {
+            pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+        } catch (e) {
+            res.writeHead(400);
+            return res.end();
+        }
+        if (pathname.endsWith('/')) pathname += 'index.html';
+        const filePath = path.join(CLIENT_DIR, pathname);
+        if (!filePath.startsWith(CLIENT_DIR + path.sep)) {
+            res.writeHead(403);
+            return res.end();
+        }
+        fs.stat(filePath, (err, stat) => {
+            if (err || !stat.isFile()) {
+                res.writeHead(404, { 'Content-Type': 'text/plain' });
+                return res.end('Not found');
+            }
+            const ext = path.extname(filePath).toLowerCase();
+            res.writeHead(200, {
+                'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+                'Content-Length': stat.size,
+                'Cache-Control': 'no-cache',
+                'X-Content-Type-Options': 'nosniff'
+            });
+            if (req.method === 'HEAD') return res.end();
+            fs.createReadStream(filePath).pipe(res);
+        });
+    });
+}
+
 const parser = require('ua-parser-js');
 const { uniqueNamesGenerator, animals, colors } = require('unique-names-generator');
 
@@ -18,13 +78,18 @@ class SnapdropServer {
 
     constructor(port) {
         const WebSocket = require('ws');
-        this._wss = new WebSocket.Server({ port: port });
+        const httpServer = createStaticServer();
+        this._wss = new WebSocket.Server({ noServer: true });
+        httpServer.on('upgrade', (request, socket, head) => {
+            if (!request.url.startsWith('/server')) return socket.destroy();
+            this._wss.handleUpgrade(request, socket, head, ws => this._wss.emit('connection', ws, request));
+        });
         this._wss.on('connection', (socket, request) => this._onConnection(new Peer(socket, request)));
         this._wss.on('headers', (headers, response) => this._onHeaders(headers, response));
 
         this._rooms = {};
 
-        console.log('Snapdrop is running on port', port);
+        httpServer.listen(port, () => console.log('Academe Drop is running on port', port));
     }
 
     _onConnection(peer) {
