@@ -29,6 +29,23 @@ const CLOUDFLARE_RANGES = new net.BlockList();
     '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32'
 ].forEach(cidr => { const [ip, bits] = cidr.split('/'); CLOUDFLARE_RANGES.addSubnet(ip, +bits, 'ipv6'); });
 
+// Devices on the same network share the public IPv4 (NAT), but with IPv6 each device
+// has its own address. Group IPv6 by its /64 prefix, which is the local network.
+function roomKey(ip) {
+    if (!ip) return 'unknown';
+    ip = ip.replace(/^::ffff:/, '');
+    if (net.isIP(ip) !== 6) return ip;
+    const [head, tail = ''] = ip.split('::');
+    const h = head ? head.split(':') : [];
+    const t = tail ? tail.split(':') : [];
+    const full = ip.includes('::') ? h.concat(Array(8 - h.length - t.length).fill('0'), t) : h;
+    return full.slice(0, 4).map(x => parseInt(x, 16).toString(16)).join(':') + '::/64';
+}
+
+function roomLabel(key) {
+    return require('crypto').createHash('sha256').update(key).digest('hex').slice(0, 8);
+}
+
 function isCloudflareIp(ip) {
     if (!ip) return false;
     ip = ip.replace(/^::ffff:/, '');
@@ -197,12 +214,10 @@ class SnapdropServer {
             this._rooms[peer.ip] = {};
         }
 
-        // same device reconnecting (e.g. a second tab or a reconnect): drop the stale connection
-        const stale = this._rooms[peer.ip][peer.id];
-        if (stale && stale !== peer) {
-            this._cancelKeepAlive(stale);
-            delete this._rooms[peer.ip][peer.id];
-            try { stale.socket.terminate(); } catch (e) {}
+        // same browser already connected (e.g. a second tab): give this connection its own id
+        // instead of kicking the other one, otherwise both tabs keep reconnecting forever
+        if (this._rooms[peer.ip][peer.id] && this._rooms[peer.ip][peer.id] !== peer) {
+            peer.id = Peer.uuid();
         }
 
         // notify all other peers
@@ -227,6 +242,8 @@ class SnapdropServer {
 
         // add peer to room
         this._rooms[peer.ip][peer.id] = peer;
+        console.log('join', peer.ip.includes(':') ? 'ipv6' : 'ipv4', 'room=' + roomLabel(peer.ip),
+            'size=' + Object.keys(this._rooms[peer.ip]).length, peer.name.deviceName);
     }
 
     _leaveRoom(peer) {
@@ -319,14 +336,16 @@ class Peer {
         if (this.ip == '::1' || this.ip == '::ffff:127.0.0.1') {
             this.ip = '127.0.0.1';
         }
+        this.ip = roomKey(this.ip);
     }
 
     _setPeerId(request) {
         if (request.peerId) {
             this.id = request.peerId;
-        } else {
-            this.id = request.headers.cookie.replace('peerid=', '');
+            return;
         }
+        const match = /(?:^|;\s*)peerid=([0-9a-f-]{36})(?:;|$)/i.exec(request.headers.cookie || '');
+        this.id = match ? match[1] : Peer.uuid();
     }
 
     toString() {
